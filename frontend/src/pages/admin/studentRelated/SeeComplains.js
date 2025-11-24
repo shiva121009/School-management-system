@@ -27,15 +27,16 @@ const SeeComplains = () => {
   ];
 
   const complainRows = complainsList && complainsList.length > 0 && complainsList.map((complain) => {
+    if (!complain) return null;
     const date = new Date(complain.date);
     const dateString = date.toString() !== "Invalid Date" ? date.toISOString().substring(0, 10) : "Invalid Date";
     return {
-      user: complain.user.name,
-      complaint: complain.complaint,
+      user: complain.user?.name || 'Unknown User',
+      complaint: complain.complaint || 'No complaint provided',
       date: dateString,
       id: complain._id,
     };
-  });
+  }).filter(Boolean);
 
   const ComplainButtonHaver = ({ row }) => {
     return (

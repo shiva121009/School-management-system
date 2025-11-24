@@ -1,169 +1,207 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom';
 import { getAllTeachers } from '../../../redux/teacherRelated/teacherHandle';
-import {
-    Paper, Table, TableBody, TableContainer,
-    TableHead, TablePagination, Button, Box, IconButton,
-} from '@mui/material';
 import { deleteUser } from '../../../redux/userRelated/userHandle';
+import {
+  Paper,
+  Box,
+  IconButton,
+  Typography,
+  Button,
+  Stack,
+  Skeleton,
+  Card,
+  CardContent,
+  ButtonGroup,
+  ClickAwayListener,
+  Grow,
+  Popper,
+  MenuItem,
+  MenuList,
+} from '@mui/material';
 import PersonRemoveIcon from '@mui/icons-material/PersonRemove';
-import { StyledTableCell, StyledTableRow } from '../../../components/styles';
-import { BlueButton, GreenButton } from '../../../components/buttonStyles';
 import PersonAddAlt1Icon from '@mui/icons-material/PersonAddAlt1';
+import { BlueButton, GreenButton, BlackButton } from '../../../components/buttonStyles';
 import SpeedDialTemplate from '../../../components/SpeedDialTemplate';
 import Popup from '../../../components/Popup';
+import TableTemplate from '../../../components/TableTemplate';
+import { KeyboardArrowUp, KeyboardArrowDown } from '@mui/icons-material';
 
 const ShowTeachers = () => {
-    const [page, setPage] = useState(0);
-    const [rowsPerPage, setRowsPerPage] = useState(5);
+  const navigate = useNavigate();
+  const dispatch = useDispatch();
+  const { teachersList, loading, error, response } = useSelector((state) => state.teacher);
+  const { currentUser } = useSelector((state) => state.user);
 
-    const navigate = useNavigate();
-    const dispatch = useDispatch();
-    const { teachersList, loading, error, response } = useSelector((state) => state.teacher);
-    const { currentUser } = useSelector((state) => state.user);
+  useEffect(() => {
+    dispatch(getAllTeachers(currentUser._id));
+  }, [currentUser._id, dispatch]);
 
-    useEffect(() => {
-        dispatch(getAllTeachers(currentUser._id));
-    }, [currentUser._id, dispatch]);
+  const [showPopup, setShowPopup] = useState(false);
+  const [message, setMessage] = useState('');
 
-    const [showPopup, setShowPopup] = useState(false);
-    const [message, setMessage] = useState("");
+  const deleteHandler = (deleteID, address) => {
+    setMessage('Teacher Deleted successfully.');
+    setShowPopup(true);
+    dispatch(deleteUser(deleteID, address)).then(() => {
+      dispatch(getAllTeachers(currentUser._id));
+    });
+  };
 
-    if (loading) {
-        return <div>Loading...</div>;
-    } else if (response) {
-        return (
-            <Box sx={{ display: 'flex', justifyContent: 'flex-end', marginTop: '16px' }}>
-                <GreenButton variant="contained" onClick={() => navigate("/Admin/teachers/chooseclass")}>
-                    Add Teacher
-                </GreenButton>
-            </Box>
-        );
-    } else if (error) {
-        console.log(error);
-    }
+  const teacherColumns = [
+    { id: 'name', label: 'Name', minWidth: 170 },
+    { id: 'teachSubject', label: 'Subject', minWidth: 100 },
+    { id: 'teachSclass', label: 'Class', minWidth: 170 },
+  ];
 
-    const deleteHandler = (deleteID, address) => {
-        console.log(deleteID);
-        console.log(address);
-        setMessage("Sorry the delete function has been disabled for now.")
-        setShowPopup(true)
+  const teacherRows = teachersList && teachersList.length > 0 && teachersList.map((teacher) => ({
+    name: teacher.name,
+    teachSubject: teacher.teachSubject?.subName || null,
+    teachSclass: teacher.teachSclass?.sclassName || 'Not assigned',
+    teachSclassID: teacher.teachSclass?._id || null,
+    id: teacher._id,
+  }));
 
-        // dispatch(deleteUser(deleteID, address)).then(() => {
-        //     dispatch(getAllTeachers(currentUser._id));
-        // });
+  const TeacherButtonHaver = ({ row }) => {
+    const options = ['Assign Subject', 'View Details'];
+    const [open, setOpen] = React.useState(false);
+    const anchorRef = React.useRef(null);
+    const [selectedIndex, setSelectedIndex] = React.useState(0);
+
+    const handleClick = () => {
+      if (selectedIndex === 0 && row.teachSclassID) {
+        navigate(`/Admin/teachers/choosesubject/${row.teachSclassID}/${row.id}`);
+      } else if (selectedIndex === 1) {
+        navigate(`/Admin/teachers/teacher/${row.id}`);
+      }
     };
 
-    const columns = [
-        { id: 'name', label: 'Name', minWidth: 170 },
-        { id: 'teachSubject', label: 'Subject', minWidth: 100 },
-        { id: 'teachSclass', label: 'Class', minWidth: 170 },
-    ];
+    const handleMenuItemClick = (event, index) => {
+      setSelectedIndex(index);
+      setOpen(false);
+      if (index === 0 && row.teachSclassID) {
+        navigate(`/Admin/teachers/choosesubject/${row.teachSclassID}/${row.id}`);
+      } else if (index === 1) {
+        navigate(`/Admin/teachers/teacher/${row.id}`);
+      }
+    };
 
-    const rows = teachersList.map((teacher) => {
-        return {
-            name: teacher.name,
-            teachSubject: teacher.teachSubject?.subName || null,
-            teachSclass: teacher.teachSclass.sclassName,
-            teachSclassID: teacher.teachSclass._id,
-            id: teacher._id,
-        };
-    });
-
-    const actions = [
-        {
-            icon: <PersonAddAlt1Icon color="primary" />, name: 'Add New Teacher',
-            action: () => navigate("/Admin/teachers/chooseclass")
-        },
-        {
-            icon: <PersonRemoveIcon color="error" />, name: 'Delete All Teachers',
-            action: () => deleteHandler(currentUser._id, "Teachers")
-        },
-    ];
+    const handleToggle = () => setOpen(prev => !prev);
+    const handleClose = (event) => {
+      if (anchorRef.current && anchorRef.current.contains(event.target)) return;
+      setOpen(false);
+    };
 
     return (
-        <Paper sx={{ width: '100%', overflow: 'hidden' }}>
-            <TableContainer>
-                <Table stickyHeader aria-label="sticky table">
-                    <TableHead>
-                        <StyledTableRow>
-                            {columns.map((column) => (
-                                <StyledTableCell
-                                    key={column.id}
-                                    align={column.align}
-                                    style={{ minWidth: column.minWidth }}
-                                >
-                                    {column.label}
-                                </StyledTableCell>
-                            ))}
-                            <StyledTableCell align="center">
-                                Actions
-                            </StyledTableCell>
-                        </StyledTableRow>
-                    </TableHead>
-                    <TableBody>
-                        {rows
-                            .slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage)
-                            .map((row) => {
-                                return (
-                                    <StyledTableRow hover role="checkbox" tabIndex={-1} key={row.id}>
-                                        {columns.map((column) => {
-                                            const value = row[column.id];
-                                            if (column.id === 'teachSubject') {
-                                                return (
-                                                    <StyledTableCell key={column.id} align={column.align}>
-                                                        {value ? (
-                                                            value
-                                                        ) : (
-                                                            <Button variant="contained"
-                                                                onClick={() => {
-                                                                    navigate(`/Admin/teachers/choosesubject/${row.teachSclassID}/${row.id}`)
-                                                                }}>
-                                                                Add Subject
-                                                            </Button>
-                                                        )}
-                                                    </StyledTableCell>
-                                                );
-                                            }
-                                            return (
-                                                <StyledTableCell key={column.id} align={column.align}>
-                                                    {column.format && typeof value === 'number' ? column.format(value) : value}
-                                                </StyledTableCell>
-                                            );
-                                        })}
-                                        <StyledTableCell align="center">
-                                            <IconButton onClick={() => deleteHandler(row.id, "Teacher")}>
-                                                <PersonRemoveIcon color="error" />
-                                            </IconButton>
-                                            <BlueButton variant="contained"
-                                                onClick={() => navigate("/Admin/teachers/teacher/" + row.id)}>
-                                                View
-                                            </BlueButton>
-                                        </StyledTableCell>
-                                    </StyledTableRow>
-                                );
-                            })}
-                    </TableBody>
-                </Table>
-            </TableContainer>
-            <TablePagination
-                rowsPerPageOptions={[5, 10, 25, 100]}
-                component="div"
-                count={rows.length}
-                rowsPerPage={rowsPerPage}
-                page={page}
-                onPageChange={(event, newPage) => setPage(newPage)}
-                onRowsPerPageChange={(event) => {
-                    setRowsPerPage(parseInt(event.target.value, 5));
-                    setPage(0);
-                }}
-            />
+      <Stack direction="row" spacing={1} alignItems="center">
+        <IconButton onClick={() => deleteHandler(row.id, "Teacher")} sx={{ bgcolor: 'error.light', '&:hover': { bgcolor: 'error.main', color: '#fff' } }}>
+          <PersonRemoveIcon />
+        </IconButton>
 
-            <SpeedDialTemplate actions={actions} />
-            <Popup message={message} setShowPopup={setShowPopup} showPopup={showPopup} />
-        </Paper >
+        <BlueButton variant="contained" size="small" onClick={() => navigate(`/Admin/teachers/teacher/${row.id}`)}>
+          View
+        </BlueButton>
+
+        <ButtonGroup variant="contained" size="small" ref={anchorRef}>
+          <Button onClick={handleClick}>{options[selectedIndex]}</Button>
+          <BlackButton
+            aria-controls={open ? 'split-button-menu' : undefined}
+            aria-expanded={open ? 'true' : undefined}
+            aria-haspopup="menu"
+            onClick={handleToggle}
+          >
+            {open ? <KeyboardArrowUp /> : <KeyboardArrowDown />}
+          </BlackButton>
+        </ButtonGroup>
+
+        <Popper open={open} anchorEl={anchorRef.current} role={undefined} transition disablePortal sx={{ zIndex: 1 }}>
+          {({ TransitionProps, placement }) => (
+            <Grow {...TransitionProps} style={{ transformOrigin: placement === 'bottom' ? 'center top' : 'center bottom' }}>
+              <Paper elevation={3}>
+                <ClickAwayListener onClickAway={handleClose}>
+                  <MenuList id="split-button-menu" autoFocusItem>
+                    {options.map((option, index) => (
+                      <MenuItem 
+                        key={option} 
+                        selected={index === selectedIndex} 
+                        onClick={(event) => handleMenuItemClick(event, index)}
+                        disabled={index === 0 && !row.teachSclassID}
+                      >
+                        {option}
+                      </MenuItem>
+                    ))}
+                  </MenuList>
+                </ClickAwayListener>
+              </Paper>
+            </Grow>
+          )}
+        </Popper>
+      </Stack>
     );
+  };
+
+  const actions = [
+    {
+      icon: <PersonAddAlt1Icon color="primary" />,
+      name: 'Add New Teacher',
+      action: () => navigate('/Admin/teachers/chooseclass'),
+    },
+    {
+      icon: <PersonRemoveIcon color="error" />,
+      name: 'Delete All Teachers',
+      action: () => deleteHandler(currentUser._id, 'Teachers'),
+    },
+  ];
+
+  return (
+    <Box sx={{ width: '100%', p: { xs: 2, md: 4 } }}>
+      {/* Header Section */}
+      <Card elevation={6} sx={{ borderRadius: 4, p: 3, mb: 3, background: "linear-gradient(135deg, #fff 0%, #eef2ff 100%)" }}>
+        <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems="center" spacing={2}>
+          <Stack>
+            <Typography variant="h4" fontWeight={800} sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+              <PersonAddAlt1Icon fontSize="large" /> Teachers
+            </Typography>
+            <Typography variant="body1" color="text.secondary">
+              View, manage, and track teacher information and assignments.
+            </Typography>
+          </Stack>
+
+          <GreenButton variant="contained" startIcon={<PersonAddAlt1Icon />} onClick={() => navigate('/Admin/teachers/chooseclass')}>
+            Add Teacher
+          </GreenButton>
+        </Stack>
+      </Card>
+
+      {/* Table Section */}
+      <Card elevation={4} sx={{ borderRadius: 4, p: 2 }}>
+        {loading ? (
+          <Stack spacing={1}>
+            <Skeleton variant="rectangular" height={50} />
+            <Skeleton variant="rectangular" height={50} />
+            <Skeleton variant="rectangular" height={50} />
+          </Stack>
+        ) : (
+          <>
+            {Array.isArray(teacherRows) && teacherRows.length > 0 ? (
+              <TableTemplate buttonHaver={TeacherButtonHaver} columns={teacherColumns} rows={teacherRows} />
+            ) : (
+              <Box sx={{ textAlign: 'center', py: 8 }}>
+                <Typography variant="h6" fontWeight={600} color="text.secondary">No teachers available</Typography>
+                <GreenButton sx={{ mt: 2 }} onClick={() => navigate('/Admin/teachers/chooseclass')}>
+                  Add Teachers
+                </GreenButton>
+              </Box>
+            )}
+          </>
+        )}
+      </Card>
+
+      <SpeedDialTemplate actions={actions} />
+      <Popup message={message} setShowPopup={setShowPopup} showPopup={showPopup} />
+    </Box>
+  );
 };
 
-export default ShowTeachers
+export default ShowTeachers;

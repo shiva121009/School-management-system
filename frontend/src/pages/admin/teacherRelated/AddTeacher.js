@@ -5,7 +5,9 @@ import { getSubjectDetails } from '../../../redux/sclassRelated/sclassHandle';
 import Popup from '../../../components/Popup';
 import { registerUser } from '../../../redux/userRelated/userHandle';
 import { underControl } from '../../../redux/userRelated/userSlice';
-import { CircularProgress } from '@mui/material';
+import { CircularProgress, Box, Typography, TextField, Stack } from '@mui/material';
+import styled from 'styled-components';
+import { PurpleButton } from '../../../components/buttonStyles';
 
 const AddTeacher = () => {
   const params = useParams()
@@ -60,47 +62,113 @@ const AddTeacher = () => {
   }, [status, navigate, error, response, dispatch]);
 
   return (
-    <div>
-      <div className="register">
-        <form className="registerForm" onSubmit={submitHandler}>
-          <span className="registerTitle">Add Teacher</span>
-          <br />
-          <label>
-            Subject : {subjectDetails && subjectDetails.subName}
-          </label>
-          <label>
-            Class : {subjectDetails && subjectDetails.sclassName && subjectDetails.sclassName.sclassName}
-          </label>
-          <label>Name</label>
-          <input className="registerInput" type="text" placeholder="Enter teacher's name..."
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            autoComplete="name" required />
+    <Wrapper>
+      <FormCard>
+        <Typography variant="h4" textAlign="center" mb={3} fontWeight={700} sx={{ color: '#1976d2' }}>
+          Add Teacher
+        </Typography>
 
-          <label>Email</label>
-          <input className="registerInput" type="email" placeholder="Enter teacher's email..."
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            autoComplete="email" required />
+        <Box mb={3}>
+          <Typography variant="body1" sx={{ mb: 0.5 }}>
+            <strong>Subject:</strong> {subjectDetails?.subName || "Loading..."}
+          </Typography>
+          <Typography variant="body1">
+            <strong>Class:</strong> {subjectDetails?.sclassName?.sclassName || "Loading..."}
+          </Typography>
+        </Box>
 
-          <label>Password</label>
-          <input className="registerInput" type="password" placeholder="Enter teacher's password..."
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            autoComplete="new-password" required />
+        <form onSubmit={submitHandler}>
+          <Stack spacing={3}>
+            <StyledTextField
+              label="Name"
+              placeholder="Enter teacher's name..."
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              fullWidth
+              required
+            />
 
-          <button className="registerButton" type="submit" disabled={loader}>
-            {loader ? (
-              <CircularProgress size={24} color="inherit" />
-            ) : (
-              'Register'
-            )}
-          </button>
+            <StyledTextField
+              label="Email"
+              placeholder="Enter teacher's email..."
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              type="email"
+              fullWidth
+              required
+            />
+
+            <StyledTextField
+              label="Password"
+              placeholder="Enter teacher's password..."
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              type="password"
+              fullWidth
+              required
+            />
+
+            <AnimatedButton
+              type="submit"
+              variant="contained"
+              size="large"
+              fullWidth
+              disabled={loader}
+            >
+              {loader ? <CircularProgress size={24} color="inherit" /> : "Register"}
+            </AnimatedButton>
+          </Stack>
         </form>
-      </div>
+      </FormCard>
+
       <Popup message={message} setShowPopup={setShowPopup} showPopup={showPopup} />
-    </div>
+    </Wrapper>
   )
 }
 
-export default AddTeacher
+export default AddTeacher;
+
+// -------- Styled Components -------- //
+
+const Wrapper = styled.div`
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 50px 20px;
+  background: linear-gradient(135deg, #e0f7fa 0%, #ffffff 100%);
+  min-height: 90vh;
+`;
+
+const FormCard = styled.div`
+  width: 100%;
+  max-width: 500px;
+  padding: 35px 30px;
+  border-radius: 25px;
+  background: #ffffff;
+  box-shadow: 0px 15px 30px rgba(0, 0, 0, 0.12);
+  transition: all 0.4s ease;
+  &:hover {
+    transform: translateY(-5px);
+    box-shadow: 0px 20px 40px rgba(0, 0, 0, 0.15);
+  }
+`;
+
+const StyledTextField = styled(TextField)`
+  & label.Mui-focused {
+    color: #1976d2;
+  }
+  & .MuiOutlinedInput-root {
+    &.Mui-focused fieldset {
+      border-color: #1976d2;
+    }
+  }
+`;
+
+const AnimatedButton = styled(PurpleButton)`
+  position: relative;
+  transition: all 0.3s ease;
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 20px rgba(25, 118, 210, 0.4);
+  }
+`;

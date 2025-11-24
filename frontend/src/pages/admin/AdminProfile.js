@@ -1,105 +1,144 @@
-// import React, { useState } from 'react';
-// import { KeyboardArrowDown, KeyboardArrowUp } from '@mui/icons-material'
-// import { useDispatch, useSelector } from 'react-redux';
-// import { deleteUser, updateUser } from '../../redux/userRelated/userHandle';
-// import { useNavigate } from 'react-router-dom'
-// import { authLogout } from '../../redux/userRelated/userSlice';
-// import { Button, Collapse } from '@mui/material';
-
-import { useSelector } from 'react-redux';
+import { useSelector } from "react-redux";
+import { Card, CardContent, Typography, Avatar, Box, Divider, Stack, Button } from "@mui/material";
+import styled from "styled-components";
 
 const AdminProfile = () => {
-    // const [showTab, setShowTab] = useState(false);
-    // const buttonText = showTab ? 'Cancel' : 'Edit profile';
+  const { currentUser } = useSelector((state) => state.user);
 
-    // const navigate = useNavigate()
-    // const dispatch = useDispatch();
-        const { currentUser } = useSelector((state) => state.user);
-    // const { currentUser, response, error } = useSelector((state) => state.user);
-    // const address = "Admin"
+  return (
+    <Wrapper>
+      <CardContainer>
+        <AvatarBox>
+          <Avatar
+            sx={{
+              width: 100,
+              height: 100,
+              fontSize: "2.5rem",
+              bgcolor: "#1976d2",
+              transition: "transform 0.3s",
+              "&:hover": { transform: "scale(1.1)" },
+            }}
+          >
+            {currentUser.name?.charAt(0).toUpperCase()}
+          </Avatar>
+          <Typography variant="h5" fontWeight={700} mt={1}>
+            {currentUser.name}
+          </Typography>
+          <Typography variant="body2" color="text.secondary">
+            Admin Account
+          </Typography>
+        </AvatarBox>
 
-    // if (response) { console.log(response) }
-    // else if (error) { console.log(error) }
+        <Divider sx={{ my: 3 }} />
 
-    // const [name, setName] = useState(currentUser.name);
-    // const [email, setEmail] = useState(currentUser.email);
-    // const [password, setPassword] = useState("");
-    // const [schoolName, setSchoolName] = useState(currentUser.schoolName);
+        <CardContent>
+          <Stack spacing={2}>
+            <InfoRow>
+              <Label>Name</Label>
+              <Value>{currentUser.name}</Value>
+            </InfoRow>
 
-    // const fields = password === "" ? { name, email, schoolName } : { name, email, password, schoolName }
+            <InfoRow>
+              <Label>Email</Label>
+              <Value>{currentUser.email}</Value>
+            </InfoRow>
 
-    // const submitHandler = (event) => {
-    //     event.preventDefault()
-    //     dispatch(updateUser(fields, currentUser._id, address))
-    // }
+            <InfoRow>
+              <Label>School</Label>
+              <Value>{currentUser.schoolName}</Value>
+            </InfoRow>
+          </Stack>
+        </CardContent>
 
-    // const deleteHandler = () => {
-    //     try {
-    //         dispatch(deleteUser(currentUser._id, "Students"));
-    //         dispatch(deleteUser(currentUser._id, address));
-    //         dispatch(authLogout());
-    //         navigate('/');
-    //     } catch (error) {
-    //         console.error(error);
-    //     }
-    // }
+        {/* ===== Placeholder for future actions ===== */}
+        {/* 
+        <Stack direction="row" spacing={2} justifyContent="center" mt={3}>
+          <ActionButton variant="contained" color="primary">
+            Edit Profile
+          </ActionButton>
+          <DeleteButton variant="contained" color="error">
+            Delete Account
+          </DeleteButton>
+        </Stack> 
+        */}
+      </CardContainer>
+    </Wrapper>
+  );
+};
 
-    return (
-        <div>
-            Name: {currentUser.name}
-            <br />
-            Email: {currentUser.email}
-            <br />
-            School: {currentUser.schoolName}
-            <br />
-            {/* <Button variant="contained" color="error" onClick={deleteHandler}>Delete</Button> */}
-            {/* <Button variant="contained" sx={styles.showButton}
-                onClick={() => setShowTab(!showTab)}>
-                {showTab ? <KeyboardArrowUp /> : <KeyboardArrowDown />}{buttonText}
-            </Button>
-            <Collapse in={showTab} timeout="auto" unmountOnExit>
-                <div className="register">
-                    <form className="registerForm" onSubmit={submitHandler}>
-                        <span className="registerTitle">Edit Details</span>
-                        <label>Name</label>
-                        <input className="registerInput" type="text" placeholder="Enter your name..."
-                            value={name}
-                            onChange={(event) => setName(event.target.value)}
-                            autoComplete="name" required />
+export default AdminProfile;
 
-                        <label>School</label>
-                        <input className="registerInput" type="text" placeholder="Enter your school name..."
-                            value={schoolName}
-                            onChange={(event) => setSchoolName(event.target.value)}
-                            autoComplete="name" required />
+// -------- Styled Components -------- //
 
-                        <label>Email</label>
-                        <input className="registerInput" type="email" placeholder="Enter your email..."
-                            value={email}
-                            onChange={(event) => setEmail(event.target.value)}
-                            autoComplete="email" required />
+const Wrapper = styled.div`
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 40px 20px;
+  background: #f5f6fa;
+  min-height: 90vh;
+`;
 
-                        <label>Password</label>
-                        <input className="registerInput" type="password" placeholder="Enter your password..."
-                            value={password}
-                            onChange={(event) => setPassword(event.target.value)}
-                            autoComplete="new-password" />
+const CardContainer = styled(Card)`
+  width: 100%;
+  max-width: 500px;
+  padding: 30px;
+  border-radius: 20px !important;
+  box-shadow: 0 12px 25px rgba(0, 0, 0, 0.2);
+  background: linear-gradient(145deg, #ffffff 0%, #e8f0ff 100%);
+  transition: transform 0.3s;
+  &:hover {
+    transform: translateY(-5px);
+  }
+`;
 
-                        <button className="registerButton" type="submit" >Update</button>
-                    </form>
-                </div>
-            </Collapse> */}
-        </div>
-    )
-}
+const AvatarBox = styled(Box)`
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+`;
 
-export default AdminProfile
+const InfoRow = styled.div`
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 0;
+`;
 
-// const styles = {
-//     attendanceButton: {
-//         backgroundColor: "#270843",
-//         "&:hover": {
-//             backgroundColor: "#3f1068",
-//         }
-//     }
-// }
+const Label = styled(Typography).attrs(() => ({
+  variant: "body1",
+  fontWeight: 600,
+}))`
+  color: #555;
+`;
+
+const Value = styled(Typography).attrs(() => ({
+  variant: "body1",
+}))`
+  color: #1976d2;
+  font-weight: 600;
+  text-align: right;
+`;
+
+// Optional buttons for future use
+const ActionButton = styled(Button)`
+  text-transform: none;
+  font-weight: 600;
+  padding: 8px 20px;
+  border-radius: 10px;
+  transition: all 0.3s;
+  &:hover {
+    transform: translateY(-2px);
+  }
+`;
+
+const DeleteButton = styled(Button)`
+  text-transform: none;
+  font-weight: 600;
+  padding: 8px 20px;
+  border-radius: 10px;
+  transition: all 0.3s;
+  &:hover {
+    transform: translateY(-2px);
+  }
+`;
