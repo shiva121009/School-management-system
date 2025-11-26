@@ -172,41 +172,87 @@ const updateExamResult = async (req, res) => {
 
 const studentAttendance = async (req, res) => {
     const { subName, status, date } = req.body;
+    const studentId = req.params.id;
 
     try {
-        const student = await Student.findById(req.params.id);
-
-        if (!student) {
-            return res.send({ message: 'Student not found' });
+        // 1. Validate input
+        if (!subName || !status || !date) {
+            return res.status(400).json({ 
+                success: false,
+                message: 'Missing required fields: subName, status, and date are required' 
+            });
         }
 
+        // 2. Find the student
+        const student = await Student.findById(studentId);
+        if (!student) {
+            return res.status(404).json({ 
+                success: false,
+                message: 'Student not found' 
+            });
+        }
+
+        // 3. Find the subject
         const subject = await Subject.findById(subName);
+        if (!subject) {
+            return res.status(404).json({ 
+                success: false,
+                message: 'Subject not found' 
+            });
+        }
 
-        const existingAttendance = student.attendance.find(
-            (a) =>
-                a.date.toDateString() === new Date(date).toDateString() &&
-                a.subName.toString() === subName
-        );
+        // 4. Format the date properly
+        const attendanceDate = new Date(date);
+        const formattedDate = attendanceDate.toISOString().split('T')[0];
 
-        if (existingAttendance) {
-            existingAttendance.status = status;
+        // 5. Check if attendance for this date and subject already exists
+        const existingAttendanceIndex = student.attendance.findIndex(a => {
+            const attendanceDate = a.date instanceof Date ? a.date : new Date(a.date);
+            const attendanceDateStr = attendanceDate.toISOString().split('T')[0];
+            return attendanceDateStr === formattedDate && 
+                   a.subName.toString() === subName;
+        });
+
+        // 6. Update or add attendance
+        if (existingAttendanceIndex >= 0) {
+            student.attendance[existingAttendanceIndex].status = status;
         } else {
             // Check if the student has already attended the maximum number of sessions
             const attendedSessions = student.attendance.filter(
-                (a) => a.subName.toString() === subName
+                a => a.subName.toString() === subName
             ).length;
 
-            if (attendedSessions >= subject.sessions) {
-                return res.send({ message: 'Maximum attendance limit reached' });
+            if (subject.sessions && attendedSessions >= subject.sessions) {
+                return res.status(400).json({ 
+                    success: false,
+                    message: 'Maximum attendance limit reached for this subject' 
+                });
             }
 
-            student.attendance.push({ date, status, subName });
+            student.attendance.push({
+                date: attendanceDate,
+                status,
+                subName: subName
+            });
         }
 
+        // 7. Save the updated student
         const result = await student.save();
-        return res.send(result);
+        
+        // 8. Return success response
+        return res.status(200).json({
+            success: true,
+            message: `Attendance marked as ${status} successfully`,
+            data: result
+        });
+
     } catch (error) {
-        res.status(500).json(error);
+        console.error('Error in studentAttendance:', error);
+        res.status(500).json({ 
+            success: false,
+            message: 'Error marking attendance',
+            error: error.message 
+        });
     }
 };
 

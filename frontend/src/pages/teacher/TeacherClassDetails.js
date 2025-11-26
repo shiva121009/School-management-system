@@ -1,178 +1,236 @@
-import { useEffect } from "react";
-import * as React from 'react';
-import { useDispatch, useSelector } from 'react-redux';
-import { useNavigate } from 'react-router-dom'
-import { getClassStudents } from "../../redux/sclassRelated/sclassHandle";
-import { Paper, Box, Typography, ButtonGroup, Button, Popper, Grow, ClickAwayListener, MenuList, MenuItem } from '@mui/material';
-import { BlackButton, BlueButton} from "../../components/buttonStyles";
+import React, { useEffect, useState } from "react";
+import { useDispatch, useSelector } from "react-redux";
+import { useNavigate } from "react-router-dom";
+import axios from "../../utils/axiosConfig";
+
+import {
+  Paper,
+  Box,
+  Typography,
+  Button,
+  Snackbar,
+  Alert,
+  TextField
+} from "@mui/material";
+
+import { BlueButton } from "../../components/buttonStyles";
 import TableTemplate from "../../components/TableTemplate";
-import { KeyboardArrowDown, KeyboardArrowUp } from "@mui/icons-material";
+import { getClassStudents } from "../../redux/sclassRelated/sclassHandle";
 
 const TeacherClassDetails = () => {
-    const navigate = useNavigate()
-    const dispatch = useDispatch();
-    const { sclassStudents, loading, error, getresponse } = useSelector((state) => state.sclass);
+  const navigate = useNavigate();
+  const dispatch = useDispatch();
 
-    const { currentUser } = useSelector((state) => state.user);
-    const classID = currentUser.teachSclass?._id
-    const subjectID = currentUser.teachSubject?._id
+  const [selectedDate, setSelectedDate] = useState(
+    new Date().toISOString().split("T")[0]
+  );
+  const [attendanceStatus, setAttendanceStatus] = useState({});
+  const [snackbar, setSnackbar] = useState({
+    open: false,
+    message: "",
+    severity: "success"
+  });
 
-    useEffect(() => {
-        dispatch(getClassStudents(classID));
-    }, [dispatch, classID])
+  const { sclassStudents = [], loading, error } = useSelector(
+    (state) => state.sclass
+  );
+  const { currentUser } = useSelector((state) => state.user);
 
-    if (error) {
-        console.log(error)
-    }
+  const classID = currentUser?.teachSclass?._id;
+  const subjectID = currentUser?.teachSubject?._id;
 
-    const studentColumns = [
-        { id: 'name', label: 'Name', minWidth: 170 },
-        { id: 'rollNum', label: 'Roll Number', minWidth: 100 },
-    ]
+  // ---------------- Load Students ----------------
+  useEffect(() => {
+    if (classID) dispatch(getClassStudents(classID));
+  }, [dispatch, classID]);
 
-    const studentRows = sclassStudents.map((student) => {
-        return {
-            name: student.name,
-            rollNum: student.rollNum,
-            id: student._id,
-        };
-    })
+  // -------- Load Attendance for selected date -----
+  useEffect(() => {
+    if (!sclassStudents.length || !subjectID) return;
 
-    const StudentsButtonHaver = ({ row }) => {
-        const options = ['Take Attendance', 'Provide Marks'];
+    const initial = {};
+    sclassStudents.forEach((st) => {
+      const todayAttendance = st.attendance?.find(
+        (a) => a.date === selectedDate && a.subName?._id === subjectID
+      );
+      initial[st._id] = todayAttendance?.status || "Unmarked";
+    });
+    setAttendanceStatus(initial);
+  }, [sclassStudents, selectedDate, subjectID]);
 
-        const [open, setOpen] = React.useState(false);
-        const anchorRef = React.useRef(null);
-        const [selectedIndex, setSelectedIndex] = React.useState(0);
+  // ---------------- Mark Attendance ---------------
+  const markAttendance = async (studentId, status) => {
+    if (!subjectID) return;
 
-        const handleClick = () => {
-            console.info(`You clicked ${options[selectedIndex]}`);
-            if (selectedIndex === 0) {
-                handleAttendance();
-            } else if (selectedIndex === 1) {
-                handleMarks();
-            }
-        };
-
-        const handleAttendance = () => {
-            navigate(`/Teacher/class/student/attendance/${row.id}/${subjectID}`)
+    try {
+      await axios.put(
+        `/StudentAttendance/${studentId}`,
+        {
+          subName: subjectID,
+          status,
+          date: selectedDate
+        },
+        {
+          headers: { Authorization: `Bearer ${localStorage.getItem("token")}` }
         }
-        const handleMarks = () => {
-            navigate(`/Teacher/class/student/marks/${row.id}/${subjectID}`)
-        };
+      );
 
-        const handleMenuItemClick = (event, index) => {
-            setSelectedIndex(index);
-            setOpen(false);
-        };
+      // Update local state only
+      setAttendanceStatus((prev) => ({ ...prev, [studentId]: status }));
 
-        const handleToggle = () => {
-            setOpen((prevOpen) => !prevOpen);
-        };
+      setSnackbar({
+        open: true,
+        message: `Marked ${status} for ${selectedDate}`,
+        severity: "success"
+      });
+    } catch (err) {
+      setSnackbar({
+        open: true,
+        message: err.response?.data?.message || "Error marking attendance",
+        severity: "error"
+      });
+    }
+  };
 
-        const handleClose = (event) => {
-            if (anchorRef.current && anchorRef.current.contains(event.target)) {
-                return;
-            }
+  const handleCloseSnackbar = () => {
+    setSnackbar((prev) => ({ ...prev, open: false }));
+  };
 
-            setOpen(false);
-        };
-        return (
-            <>
-                <BlueButton
-                    variant="contained"
-                    onClick={() =>
-                        navigate("/Teacher/class/student/" + row.id)
-                    }
-                >
-                    View
-                </BlueButton>
-                <React.Fragment>
-                    <ButtonGroup variant="contained" ref={anchorRef} aria-label="split button">
-                        <Button onClick={handleClick}>{options[selectedIndex]}</Button>
-                        <BlackButton
-                            size="small"
-                            aria-controls={open ? 'split-button-menu' : undefined}
-                            aria-expanded={open ? 'true' : undefined}
-                            aria-label="select merge strategy"
-                            aria-haspopup="menu"
-                            onClick={handleToggle}
-                        >
-                            {open ? <KeyboardArrowUp /> : <KeyboardArrowDown />}
-                        </BlackButton>
-                    </ButtonGroup>
-                    <Popper
-                        sx={{
-                            zIndex: 1,
-                        }}
-                        open={open}
-                        anchorEl={anchorRef.current}
-                        role={undefined}
-                        transition
-                        disablePortal
-                    >
-                        {({ TransitionProps, placement }) => (
-                            <Grow
-                                {...TransitionProps}
-                                style={{
-                                    transformOrigin:
-                                        placement === 'bottom' ? 'center top' : 'center bottom',
-                                }}
-                            >
-                                <Paper>
-                                    <ClickAwayListener onClickAway={handleClose}>
-                                        <MenuList id="split-button-menu" autoFocusItem>
-                                            {options.map((option, index) => (
-                                                <MenuItem
-                                                    key={option}
-                                                    disabled={index === 2}
-                                                    selected={index === selectedIndex}
-                                                    onClick={(event) => handleMenuItemClick(event, index)}
-                                                >
-                                                    {option}
-                                                </MenuItem>
-                                            ))}
-                                        </MenuList>
-                                    </ClickAwayListener>
-                                </Paper>
-                            </Grow>
-                        )}
-                    </Popper>
-                </React.Fragment>
-            </>
-        );
+  // ---------------- Table Config ----------------
+  const studentColumns = [
+    { id: "name", label: "Name", minWidth: 170 },
+    { id: "rollNum", label: "Roll Number", minWidth: 100 }
+  ];
+
+  const studentRows = sclassStudents
+    .map((s) => ({
+      name: s.name,
+      rollNum: s.rollNum,
+      id: s._id
+    }))
+    .sort((a, b) => Number(a.rollNum) - Number(b.rollNum));
+
+  // Buttons for each row
+  const StudentsButtonHaver = React.memo(({ row }) => {
+    const currentStatus = attendanceStatus[row.id] || "Unmarked";
+
+    const statusColor = {
+      Present: { bg: "#C8E6C9", color: "#2E7D32" }, // green
+      Absent: { bg: "#FFCDD2", color: "#C62828" }, // red
+      Unmarked: { bg: "#E0E0E0", color: "#616161" } // grey
     };
 
-    return (
-        <>
-            {loading ? (
-                <div>Loading...</div>
-            ) : (
-                <>
-                    <Typography variant="h4" align="center" gutterBottom>
-                        Class Details
-                    </Typography>
-                    {getresponse ? (
-                        <>
-                            <Box sx={{ display: 'flex', justifyContent: 'flex-end', marginTop: '16px' }}>
-                                No Students Found
-                            </Box>
-                        </>
-                    ) : (
-                        <Paper sx={{ width: '100%', overflow: 'hidden' }}>
-                            <Typography variant="h5" gutterBottom>
-                                Students List:
-                            </Typography>
+    const colorStyle = statusColor[currentStatus] || statusColor["Unmarked"];
 
-                            {Array.isArray(sclassStudents) && sclassStudents.length > 0 &&
-                                <TableTemplate buttonHaver={StudentsButtonHaver} columns={studentColumns} rows={studentRows} />
-                            }
-                        </Paper>
-                    )}
-                </>
-            )}
-        </>
+    return (
+      <Box sx={{ display: "flex", gap: 2, alignItems: "center" }}>
+        {/* STATUS BOX */}
+        <Typography
+          sx={{
+            minWidth: "100px",
+            fontWeight: "bold",
+            p: 1,
+            borderRadius: 1,
+            textAlign: "center",
+            bgcolor: colorStyle.bg,
+            color: colorStyle.color
+          }}
+        >
+          {currentStatus}
+        </Typography>
+
+        {/* PRESENT BUTTON */}
+        <Button
+          variant={currentStatus === "Present" ? "contained" : "outlined"}
+          color="success"
+          size="small"
+          onClick={() => markAttendance(row.id, "Present")}
+          sx={{
+            fontWeight: currentStatus === "Present" ? "bold" : "normal",
+            boxShadow: currentStatus === "Present" ? 3 : 0,
+            transform: currentStatus === "Present" ? "scale(1.05)" : "scale(1)",
+            transition: "0.2s"
+          }}
+        >
+          Present
+        </Button>
+
+        {/* ABSENT BUTTON */}
+        <Button
+          variant={currentStatus === "Absent" ? "contained" : "outlined"}
+          color="error"
+          size="small"
+          onClick={() => markAttendance(row.id, "Absent")}
+          sx={{
+            fontWeight: currentStatus === "Absent" ? "bold" : "normal",
+            boxShadow: currentStatus === "Absent" ? 3 : 0,
+            transform: currentStatus === "Absent" ? "scale(1.05)" : "scale(1)",
+            transition: "0.2s"
+          }}
+        >
+          Absent
+        </Button>
+
+        <BlueButton
+          variant="contained"
+          size="small"
+          onClick={() => navigate(`/Teacher/class/student/${row.id}`)}
+        >
+          View
+        </BlueButton>
+      </Box>
     );
+  });
+
+  return (
+    <>
+      {/* Snackbar */}
+      <Snackbar
+        open={snackbar.open}
+        autoHideDuration={3000}
+        onClose={handleCloseSnackbar}
+      >
+        <Alert severity={snackbar.severity}>{snackbar.message}</Alert>
+      </Snackbar>
+
+      {/* PAGE TITLE */}
+      <Typography variant="h4" align="center" gutterBottom>
+        Class Details
+      </Typography>
+
+      {/* DATE PICKER */}
+      <Box sx={{ textAlign: "center", my: 2 }}>
+        <TextField
+          label="Select Date"
+          type="date"
+          value={selectedDate}
+          onChange={(e) => setSelectedDate(e.target.value)}
+          InputLabelProps={{ shrink: true }}
+        />
+      </Box>
+
+      {/* STUDENTS LIST */}
+      {loading ? (
+        <div>Loading...</div>
+      ) : (
+        <Paper sx={{ padding: 2 }}>
+          <Typography variant="h5" gutterBottom>
+            Students List
+          </Typography>
+
+          {sclassStudents?.length > 0 ? (
+            <TableTemplate
+              columns={studentColumns}
+              rows={studentRows}
+              buttonHaver={StudentsButtonHaver}
+            />
+          ) : (
+            <Typography>No students found.</Typography>
+          )}
+        </Paper>
+      )}
+    </>
+  );
 };
 
 export default TeacherClassDetails;
